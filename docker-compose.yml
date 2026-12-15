@@ -1,0 +1,13 @@
+services:
+  checkin-bot:
+    build: .
+    container_name: telegram-checkin-bot
+    restart: unless-stopped
+    environment:
+      BOT_TOKEN: "${BOT_TOKEN}"
+      GROUP_CHAT_ID: "${GROUP_CHAT_ID:-0}"
+      TARGET_USER_ID: "${TARGET_USER_ID:-0}"
+      TARGET_USER_NAME: "${TARGET_USER_NAME:-Utente}"
+      STATE_FILE: "/data/state.json"
+    volumes:
+      - ./data:/data

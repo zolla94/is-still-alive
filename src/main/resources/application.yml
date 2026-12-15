@@ -1,0 +1,8 @@
+bot:
+  token: ${BOT_TOKEN:INSERISCI_QUI_IL_TUO_TOKEN}
+  group-chat-id: ${GROUP_CHAT_ID:0}        # Es. -1001234567890
+  target-user-id: ${TARGET_USER_ID:0}      # Es. 123456789
+  target-user-name: ${TARGET_USER_NAME:Utente}
+  check-interval-hours: 24
+  reminder-interval-hours: 5
+  state-file: ${STATE_FILE:state.json}
