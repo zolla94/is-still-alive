@@ -7,6 +7,7 @@ Bot Telegram realizzato in **Java 21 + Spring Boot 3** che richiede a un singolo
 - **Utente singolo autorizzato:** solo l'utente configurato con `TARGET_USER_ID` può cliccare il pulsante di check-in; gli altri membri del gruppo ricevono un avviso di blocco.
 - **Scadenza 24 ore:** se trascorrono 24 ore dall'ultimo check-in, il bot avvisa il gruppo menzionando l'utente.
 - **Promemoria ogni 5 ore:** invia un reminder periodico nel gruppo con il tempo residuo (o il ritardo accumulato dopo la scadenza) e il pulsante pronto da cliccare.
+- **Doppio fuso orario (Italia e Colombia):** ogni messaggio di promemoria, scadenza, stato (`/status`) o check-in completato mostra data e ora sia nel fuso orario italiano (`Europe/Rome`) sia in quello colombiano (`America/Bogota`).
 - **Persistenza su file:** salva l'ultimo timestamp in `state.json` per mantenere il timer coerente anche dopo un riavvio.
 - **Comandi integrati:**
   - `/info`: mostra `Chat ID` del gruppo e `User ID` di chi invia il comando.

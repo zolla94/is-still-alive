@@ -107,14 +107,20 @@ public class CheckInBot implements SpringLongPollingBot, LongPollingSingleThread
             return;
         }
 
+        Instant now = Instant.now();
         CheckState state = stateRepository.load();
-        Duration remaining = getRemainingTime(state);
+        Duration remaining = getRemainingTime(state, now);
 
         String statusLine = !remaining.isNegative() && !remaining.isZero()
                 ? "⏳ Tempo rimanente: <b>" + formatDuration(remaining) + "</b>"
                 : "🚨 Scaduto da: <b>" + formatDuration(remaining.abs()) + "</b>";
 
-        String text = "📊 <b>Stato Check-in</b> (%s)\n%s".formatted(mentionTarget(), statusLine);
+        String text = """
+                📊 <b>Stato Check-in</b> (%s)
+                %s
+
+                %s"""
+                .formatted(mentionTarget(), statusLine, DualTimezoneFormatter.format(now));
         sendMessage(msg.getChatId(), text, buildCheckKeyboard());
     }
 
@@ -128,7 +134,8 @@ public class CheckInBot implements SpringLongPollingBot, LongPollingSingleThread
             return;
         }
 
-        CheckState newState = new CheckState(Instant.now().getEpochSecond(), false);
+        Instant now = Instant.now();
+        CheckState newState = new CheckState(now.getEpochSecond(), false);
         stateRepository.save(newState);
         scheduleJobs(newState);
 
@@ -137,8 +144,10 @@ public class CheckInBot implements SpringLongPollingBot, LongPollingSingleThread
 
         String text = """
                 ✅ %s ha completato il check-in giornaliero!
-                ⏳ Timer resettato: prossima scadenza tra <b>%d ore</b>."""
-                .formatted(mentionTarget(), props.checkIntervalHours());
+                ⏳ Timer resettato: prossima scadenza tra <b>%d ore</b>.
+
+                %s"""
+                .formatted(mentionTarget(), props.checkIntervalHours(), DualTimezoneFormatter.format(now));
 
         sendMessage(props.groupChatId(), text, null);
     }
@@ -177,27 +186,33 @@ public class CheckInBot implements SpringLongPollingBot, LongPollingSingleThread
     }
 
     private void sendReminder() {
+        Instant now = Instant.now();
         CheckState state = stateRepository.load();
-        Duration remaining = getRemainingTime(state);
+        Duration remaining = getRemainingTime(state, now);
 
         String text;
         if (!remaining.isNegative() && !remaining.isZero()) {
             text = """
                     ⏰ <b>Promemoria check-in</b> per %s!
-                    Tempo rimasto prima della scadenza: <b>%s</b>."""
-                    .formatted(mentionTarget(), formatDuration(remaining));
+                    Tempo rimasto prima della scadenza: <b>%s</b>.
+
+                    %s"""
+                    .formatted(mentionTarget(), formatDuration(remaining), DualTimezoneFormatter.format(now));
         } else {
             text = """
-                    🚨 <b>SOLLECITO!</b> %s è in ritardo di <b>%s</b> sul check-in giornaliero!"""
-                    .formatted(mentionTarget(), formatDuration(remaining.abs()));
+                    🚨 <b>SOLLECITO!</b> %s è in ritardo di <b>%s</b> sul check-in giornaliero!
+
+                    %s"""
+                    .formatted(mentionTarget(), formatDuration(remaining.abs()), DualTimezoneFormatter.format(now));
         }
 
         sendMessage(props.groupChatId(), text, buildCheckKeyboard());
     }
 
     private synchronized void sendDeadlineAlert() {
+        Instant now = Instant.now();
         CheckState state = stateRepository.load();
-        if (state.alertSent() || getRemainingTime(state).getSeconds() > 5) {
+        if (state.alertSent() || getRemainingTime(state, now).getSeconds() > 5) {
             return;
         }
 
@@ -205,8 +220,10 @@ public class CheckInBot implements SpringLongPollingBot, LongPollingSingleThread
 
         String text = """
                 🚨 <b>%d ORE SCADUTE!</b>
-                %s non ha effettuato il check-in giornaliero!"""
-                .formatted(props.checkIntervalHours(), mentionTarget());
+                %s non ha effettuato il check-in giornaliero!
+
+                %s"""
+                .formatted(props.checkIntervalHours(), mentionTarget(), DualTimezoneFormatter.format(now));
 
         sendMessage(props.groupChatId(), text, buildCheckKeyboard());
     }
@@ -275,10 +292,10 @@ public class CheckInBot implements SpringLongPollingBot, LongPollingSingleThread
         return text.equals(command) || text.startsWith(command + "@") || text.startsWith(command + " ");
     }
 
-    private Duration getRemainingTime(CheckState state) {
+    private Duration getRemainingTime(CheckState state, Instant now) {
         Instant deadline = Instant.ofEpochSecond(state.lastCheckEpochSec())
                 .plus(Duration.ofHours(props.checkIntervalHours()));
-        return Duration.between(Instant.now(), deadline);
+        return Duration.between(now, deadline);
     }
 
     private String formatDuration(Duration duration) {
